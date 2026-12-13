@@ -21,7 +21,7 @@
 #endif
 
 #if !FLEX_HAS_GLASS_EFFECT
-#error "Expected native UIGlassEffect support"
+#pragma message("FLEX: Native Liquid Glass unavailable with this SDK; using legacy appearance.")
 #endif
 
 @interface FLEXExplorerToolbar ()
