@@ -12,22 +12,17 @@
 #import "FLEXResources.h"
 #import "FLEXUtility.h"
 
-// Workaround for Xcode < 26, because I don't like Xcode 26 :)
-// #if !__has_include(<UIKit/UIGlassEffect.h>)
-// @interface UIGlassEffect : UIVisualEffect @end
-// @implementation UIGlassEffect @end
-// #endif
+// Use Liquid Glass only when supported by both the SDK and runtime >:)
+#if __has_include(<UIKit/UIGlassEffect.h>)
+#import <UIKit/UIGlassEffect.h>
+#define FLEX_HAS_GLASS_EFFECT 1
+#else
+#define FLEX_HAS_GLASS_EFFECT 0
+#endif
 
-// Lets see if we can't fix that transparency issue
-static UIVisualEffect *FLEXCreateGlassEffect(void) {
-    Class glassClass = NSClassFromString(@"UIGlassEffect");
-    if (glassClass &&
-        [glassClass isSubclassOfClass:UIVisualEffect.class]) {
-        return [[glassClass alloc] init];
-    }
-    return [UIBlurEffect
-        effectWithStyle:UIBlurEffectStyleSystemMaterial];
-}
+#if !FLEX_HAS_GLASS_EFFECT
+#pragma message("FLEX: Native Liquid Glass unavailable with this SDK; using legacy appearance.")
+#endif
 
 @interface FLEXExplorerToolbar ()
 
@@ -58,6 +53,7 @@ static UIVisualEffect *FLEXCreateGlassEffect(void) {
     self = [super initWithFrame:frame];
     if (self) {
         // Background
+        #if FLEX_HAS_GLASS_EFFECT
         if (@available(iOS 26, *)) {
             UIVisualEffect *glassEffect = FLEXCreateGlassEffect();
             self.backgroundGlassView = [[UIVisualEffectView alloc] initWithEffect:glassEffect];
@@ -65,7 +61,9 @@ static UIVisualEffect *FLEXCreateGlassEffect(void) {
             self.backgroundGlassView.layer.cornerRadius = 16;
             [self addSubview:self.backgroundGlassView];
             self.backgroundView = self.backgroundGlassView;
-        } else {
+        } else 
+        #endif 
+        {
             self.backgroundView = [UIView new];
             self.backgroundView.backgroundColor = [FLEXColor secondaryBackgroundColorWithAlpha:0.95];
             [self addSubview:self.backgroundView];
@@ -98,7 +96,8 @@ static UIVisualEffect *FLEXCreateGlassEffect(void) {
         }
 
         // Selected view box //
-        
+
+        #if FLEX_HAS_GLASS_EFFECT
         if (@available(iOS 26, *)) {
             UIVisualEffect *descGlassEffect = FLEXCreateGlassEffect();
             self.descriptionGlassView = [[UIVisualEffectView alloc] initWithEffect:descGlassEffect];
@@ -107,7 +106,9 @@ static UIVisualEffect *FLEXCreateGlassEffect(void) {
             self.descriptionGlassView.hidden = YES;
             [self addSubview:self.descriptionGlassView];
             self.selectedViewDescriptionContainer = self.descriptionGlassView;
-        } else {
+        } else 
+        #endif
+        {
             self.selectedViewDescriptionContainer = [UIView new];
             self.selectedViewDescriptionContainer.backgroundColor = [FLEXColor tertiaryBackgroundColorWithAlpha:0.95];
             self.selectedViewDescriptionContainer.hidden = YES;
@@ -116,11 +117,11 @@ static UIVisualEffect *FLEXCreateGlassEffect(void) {
 
         self.selectedViewDescriptionSafeAreaContainer = [UIView new];
         self.selectedViewDescriptionSafeAreaContainer.backgroundColor = UIColor.clearColor;
-        if (@available(iOS 26, *)) {
-            [self.descriptionGlassView.contentView addSubview:self.selectedViewDescriptionSafeAreaContainer];
-        } else {
-            [self.selectedViewDescriptionContainer addSubview:self.selectedViewDescriptionSafeAreaContainer];
-        }
+        UIView *descriptionContentView = self.descriptionGlassView
+            ? self.descriptionGlassView.contentView
+            : self.selectedViewDescriptionContainer;
+
+        [descriptionContentView addSubview:self.selectedViewDescriptionSafeAreaContainer];
         
         self.selectedViewColorIndicator = [UIView new];
         self.selectedViewColorIndicator.backgroundColor = UIColor.redColor;
@@ -146,7 +147,7 @@ static UIVisualEffect *FLEXCreateGlassEffect(void) {
     // Drag Handle
     const CGFloat kToolbarItemHeight = [[self class] toolbarItemHeight];
     CGFloat topPadding = 0;
-    if (@available(iOS 26, *)) {
+    if (self.backgroundGlassView) {
         topPadding = [[self class] glassVerticalPadding];
     }
 
@@ -171,14 +172,14 @@ static UIVisualEffect *FLEXCreateGlassEffect(void) {
     UIView *lastToolbarItem = self.toolbarItems.lastObject.currentItem;
     CGRect lastToolbarItemFrame = lastToolbarItem.frame;
     CGFloat rightEdge = CGRectGetMaxX(safeArea);
-    if (@available(iOS 26, *)) {
+    if (self.backgroundGlassView) {
         const CGFloat kGlassInset = [[self class] glassHorizontalInset];
         rightEdge = CGRectGetWidth(self.bounds) - kGlassInset;
     }
     lastToolbarItemFrame.size.width = rightEdge - lastToolbarItemFrame.origin.x;
     lastToolbarItem.frame = lastToolbarItemFrame;
 
-    if (@available(iOS 26, *)) {
+    if (self.backgroundGlassView) {
         const CGFloat kGlassInset = [[self class] glassHorizontalInset];
         const CGFloat kGlassPadding = [[self class] glassVerticalPadding];
         self.backgroundView.frame = CGRectMake(
@@ -196,7 +197,7 @@ static UIVisualEffect *FLEXCreateGlassEffect(void) {
     const CGFloat kDescriptionContainerHeight = [[self class] descriptionContainerHeight];
     
     CGRect descriptionContainerFrame = CGRectZero;
-    if (@available(iOS 26, *)) {
+    if (self.descriptionGlassView) {
         const CGFloat kGlassInset = [[self class] glassHorizontalInset];
         const CGFloat kGlassGap = 2;
         descriptionContainerFrame.size.width = CGRectGetWidth(self.bounds) - kGlassInset * 2;
@@ -329,7 +330,7 @@ static UIVisualEffect *FLEXCreateGlassEffect(void) {
     CGFloat height = 0.0;
     height += [[self class] toolbarItemHeight];
     height += [[self class] descriptionContainerHeight];
-    if (@available(iOS 26, *)) {
+    if (self.backgroundGlassView) {
         height += [[self class] glassVerticalPadding] * 2;
     }
     return CGSizeMake(size.width, height);
