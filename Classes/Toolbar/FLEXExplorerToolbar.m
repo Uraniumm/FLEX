@@ -55,7 +55,7 @@
         // Background
         #if FLEX_HAS_GLASS_EFFECT
         if (@available(iOS 26, *)) {
-            UIVisualEffect *glassEffect = FLEXCreateGlassEffect();
+            UIGlassEffect *glassEffect = [[UIGlassEffect alloc] init];
             self.backgroundGlassView = [[UIVisualEffectView alloc] initWithEffect:glassEffect];
             self.backgroundGlassView.clipsToBounds = YES;
             self.backgroundGlassView.layer.cornerRadius = 16;
@@ -99,7 +99,7 @@
 
         #if FLEX_HAS_GLASS_EFFECT
         if (@available(iOS 26, *)) {
-            UIVisualEffect *descGlassEffect = FLEXCreateGlassEffect();
+            UIGlassEffect *descGlassEffect = [[UIGlassEffect alloc] init];
             self.descriptionGlassView = [[UIVisualEffectView alloc] initWithEffect:descGlassEffect];
             self.descriptionGlassView.clipsToBounds = YES;
             self.descriptionGlassView.layer.cornerRadius = [[self class] descriptionContainerHeight] / 2.0;
